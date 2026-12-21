@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1b1b">
+<title>Thuis</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icoon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #1b1b1b; color: #fff; font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: none; }
+  .scherm { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: center; padding: 28px; gap: 14px; }
+  .scherm.aan, iframe.aan { display: flex; }
+  iframe.aan { display: block; }
+  h1 { font-size: 28px; font-weight: 300; } p { font-size: 15px; line-height: 1.45; opacity: .8; }
+  input { font: inherit; font-size: 15px; padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; width: 100%; }
+  button, a.knop { font: inherit; font-size: 16px; font-weight: 600; padding: 14px; border-radius: 12px; border: 0; background: #f0b45c; color: #1b1b1b; text-align: center; text-decoration: none; }
+  a.stil { color: #f0b45c; font-size: 14px; text-align: center; }
+  #hulp { position: fixed; left: 16px; right: 16px; bottom: 24px; display: none; background: #2a2a2a; border-radius: 14px; padding: 14px 16px; font-size: 14px; line-height: 1.4; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+  #hulp.aan { display: block; } #hulp a { color: #f0b45c; }
+</style>
+</head>
+<body>
+<iframe id="app" title="Thuis" allow="clipboard-write; fullscreen"></iframe>
+
+<div class="scherm" id="instellen">
+  <h1>🏠 Thuis instellen</h1>
+  <p>Plak hier eenmalig de link van de Thuis-app (de /exec-link). Hij wordt alleen op deze telefoon onthouden.</p>
+  <input id="link" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+  <button id="opslaan">Opslaan en openen</button>
+</div>
+
+<div id="hulp">Laadt de app niet? Controleer je internetverbinding of de link.
+  <a id="inlogLink" target="_blank" rel="noopener">Open de app los in Chrome</a>
+  · <a href="#" id="andereLink">Andere link instellen</a></div>
+
+<script>
+  const SLEUTEL = 'thuis_applink';
+  const geldig = u => /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec\/?$/.test(u);
+  let link = '';
+  try { link = localStorage.getItem(SLEUTEL) || ''; } catch (e) {}
+
+  function open() {
+    if (!geldig(link)) { document.getElementById('instellen').classList.add('aan'); return; }
+    const app = document.getElementById('app');
+    app.src = link;
+    app.classList.add('aan');
+    document.getElementById('inlogLink').href = link;
+    // De Thuis-app meldt zich met een berichtje; komt dat niet, dan een hint over inloggen.
+    const timer = setTimeout(() => document.getElementById('hulp').classList.add('aan'), 12000);
+    const weg = () => { clearTimeout(timer); document.getElementById('hulp').classList.remove('aan'); };
+    window.addEventListener('message', e => { if (e.data === 'thuis-klaar') weg(); });
+    window.addEventListener('blur', () => setTimeout(() => { if (document.activeElement === app) weg(); }, 0));   // er wordt in de app getikt: hij werkt dus
+  }
+  document.getElementById('opslaan').onclick = () => {
+    const u = document.getElementById('link').value.trim();
+    if (!geldig(u)) { alert('Dit lijkt geen /exec-link van de Thuis-app.'); return; }
+    try { localStorage.setItem(SLEUTEL, u); } catch (e) {}
+    link = u;
+    document.getElementById('instellen').classList.remove('aan');
+    open();
+  };
+  document.getElementById('andereLink').onclick = e => {
+    e.preventDefault();
+    try { localStorage.removeItem(SLEUTEL); } catch (er) {}
+    location.reload();
+  };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  open();
+</script>
+</body>
+</html>
