@@ -33,8 +33,8 @@
   <button id="opslaan">Opslaan en openen</button>
 </div>
 
-<div id="hulp">Laadt de app niet? Waarschijnlijk moet je eerst bij Google inloggen.
-  <a id="inlogLink" target="_blank" rel="noopener">Open de app één keer in Chrome</a>, log in en kom daarna terug.
+<div id="hulp">Laadt de app niet? Controleer je internetverbinding of de link.
+  <a id="inlogLink" target="_blank" rel="noopener">Open de app los in Chrome</a>
   · <a href="#" id="andereLink">Andere link instellen</a></div>
 
 <script>
@@ -51,9 +51,9 @@
     document.getElementById('inlogLink').href = link;
     // De Thuis-app meldt zich met een berichtje; komt dat niet, dan een hint over inloggen.
     const timer = setTimeout(() => document.getElementById('hulp').classList.add('aan'), 12000);
-    window.addEventListener('message', e => {
-      if (e.data === 'thuis-klaar') { clearTimeout(timer); document.getElementById('hulp').classList.remove('aan'); }
-    });
+    const weg = () => { clearTimeout(timer); document.getElementById('hulp').classList.remove('aan'); };
+    window.addEventListener('message', e => { if (e.data === 'thuis-klaar') weg(); });
+    window.addEventListener('blur', () => setTimeout(() => { if (document.activeElement === app) weg(); }, 0));   // er wordt in de app getikt: hij werkt dus
   }
   document.getElementById('opslaan').onclick = () => {
     const u = document.getElementById('link').value.trim();
