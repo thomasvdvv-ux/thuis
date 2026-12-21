@@ -39,6 +39,7 @@
 
 <script>
   const SLEUTEL = 'thuis_applink';
+  const SLEUTEL_APP = 'thuis_apparaatsleutel';
   const geldig = u => /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec\/?$/.test(u);
   let link = '';
   try { link = localStorage.getItem(SLEUTEL) || ''; } catch (e) {}
@@ -53,6 +54,18 @@
     const timer = setTimeout(() => document.getElementById('hulp').classList.add('aan'), 12000);
     const weg = () => { clearTimeout(timer); document.getElementById('hulp').classList.remove('aan'); };
     window.addEventListener('message', e => { if (e.data === 'thuis-klaar') weg(); });
+    // Apparaatsleutel bewaren voor de app; alleen berichten van de Thuis-app zelf (Google Apps Script) tellen.
+    window.addEventListener('message', e => {
+      if (!/^https:\/\/[\w.-]+\.googleusercontent\.com$/.test(e.origin) || !e.data || typeof e.data !== 'object') return;
+      try {
+        if (e.data.type === 'thuis-sleutel' && /^[a-f0-9]{40,}$/.test(e.data.sleutel)) localStorage.setItem(SLEUTEL_APP, e.data.sleutel);
+        else if (e.data.type === 'thuis-vergeet') localStorage.removeItem(SLEUTEL_APP);
+        else if (e.data.type === 'thuis-vraag') {
+          const s = localStorage.getItem(SLEUTEL_APP);
+          e.source.postMessage(s ? { type: 'thuis-sleutel', sleutel: s } : { type: 'thuis-geen' }, e.origin);
+        }
+      } catch (er) { /* geen opslag */ }
+    });
     window.addEventListener('blur', () => setTimeout(() => { if (document.activeElement === app) weg(); }, 0));   // er wordt in de app getikt: hij werkt dus
   }
   document.getElementById('opslaan').onclick = () => {
