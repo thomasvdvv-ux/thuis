@@ -1,5 +1,5 @@
 // Bewaart alleen dit kleine omhulsel, zodat de app altijd opent. De gegevens zelf onthoudt de Thuis-app.
-const NAAM = 'thuis-omhulsel-v4';
+const NAAM = 'thuis-omhulsel-v5';
 const BESTANDEN = ['./', './index.html', './manifest.webmanifest', './icoon-192.png', './icoon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(NAAM).then(c => c.addAll(BESTANDEN))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
