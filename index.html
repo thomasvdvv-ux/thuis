@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1b1b1b">
 <title>Thuis</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,10 +13,10 @@
   html, body { height: 100%; background: #1b1b1b; color: #fff; font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif; overflow: hidden; }
   /* Ruimte vrijhouden voor de status- en navigatiebalk van Android en de iPhone (de app zelf in het venster kent die maten niet) */
   iframe { position: fixed; border: 0; display: none;
-    top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px);
+    top: env(safe-area-inset-top, 0px); bottom: calc(env(safe-area-inset-bottom, 0px) + var(--extra-onder, 0px));
     left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px);
     width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-    height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+    height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--extra-onder, 0px)); }
   .scherm { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: center; padding: 28px; gap: 14px; }
   .scherm.aan, iframe.aan { display: flex; }
   iframe.aan { display: block; }
@@ -45,6 +45,9 @@
 <script>
   const SLEUTEL = 'thuis_applink';
   const SLEUTEL_APP = 'thuis_apparaatsleutel';
+  // Extra ruimte onderin voor telefoons waarvan de navigatiebalk over de app valt (in te stellen in de app: Meer → Apparaten)
+  const zetRuimte = px => document.documentElement.style.setProperty('--extra-onder', (Number(px) || 0) + 'px');
+  try { zetRuimte(localStorage.getItem('thuis_ruimte_onder')); } catch (e) { /* geen opslag */ }
   const geldig = u => /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec\/?$/.test(u);
   let link = '';
   try { link = localStorage.getItem(SLEUTEL) || ''; } catch (e) {}
@@ -65,6 +68,7 @@
       try {
         if (e.data.type === 'thuis-sleutel' && /^[a-f0-9]{40,}$/.test(e.data.sleutel)) localStorage.setItem(SLEUTEL_APP, e.data.sleutel);
         else if (e.data.type === 'thuis-vergeet') localStorage.removeItem(SLEUTEL_APP);
+        else if (e.data.type === 'thuis-ruimte') { const px = Math.max(0, Math.min(120, Number(e.data.px) || 0)); localStorage.setItem('thuis_ruimte_onder', String(px)); zetRuimte(px); }
         else if (e.data.type === 'thuis-vraag') {
           const s = localStorage.getItem(SLEUTEL_APP);
           e.source.postMessage(s ? { type: 'thuis-sleutel', sleutel: s } : { type: 'thuis-geen' }, e.origin);
